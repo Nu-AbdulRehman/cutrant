@@ -1,0 +1,14 @@
+__pycache__/
+.venv/
+.env
+.DS_Store
+.vscode/
+.idea/
+
+# Personal recordings
+*.opus
+*.ogg
+*.m4a
+*.webm
+*.wav
+*.mp3

@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>CutRant</title>
+<meta name="description" content="Turn a long voice message into a text people will actually read.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#e8ebf2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14172b" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5A.8.8 0 0 0 8 5.2z" fill="currentColor"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6.5" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="13.5" y="5" width="4" height="14" rx="1" fill="currentColor"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h8M18 7h2M4 17h2M12 17h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="15" cy="7" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="17" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+</svg>
+
+<header>
+  <h1>CutRant</h1>
+  <button id="new" class="quiet" data-in="ready done">New rant</button>
+  <button id="open-settings" class="icon quiet" aria-label="Settings"><svg><use href="#i-settings"/></svg></button>
+</header>
+
+<main>
+  <h2 id="headline"></h2>
+
+  <div class="player" data-in="recording ready working done">
+    <button id="play" class="icon" aria-label="Play" data-in="ready done"><svg><use id="play-icon" href="#i-play"/></svg></button>
+    <div class="wave">
+      <canvas id="wave" aria-hidden="true"></canvas>
+      <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Position in the recording" data-in="ready done">
+    </div>
+    <audio id="player" preload="metadata"></audio>
+  </div>
+
+  <div data-in="idle" class="intro">
+    <p>Record here, or bring in a voice note from WhatsApp: long-press it, tap Share, then choose CutRant.</p>
+    <button id="add-key" class="notice" hidden><strong>Add your Gemini key</strong><span>It's free to get, and you only do this once.</span></button>
+    <button id="last" class="link" hidden>Go back to your last recording</button>
+  </div>
+
+  <p class="hint" data-in="working">A long message can take a minute. Keep the app open.</p>
+
+  <section data-in="done" class="result">
+    <div id="tabs" role="group" aria-label="Message length"></div>
+    <textarea id="text" dir="auto" aria-label="Message, ready to edit"></textarea>
+    <div class="under-text">
+      <button id="copy" class="link">Copy</button>
+      <button id="resummarise" class="link">Redo summaries</button>
+    </div>
+
+    <div class="ideas-intro">
+      <h3>Any ideas worth keeping?</h3>
+      <p>Get a clean note for each project idea in this rant, then save the good ones.</p>
+      <button id="find-ideas">Turn into idea notes</button>
+      <p id="idea-status" class="message" role="status"></p>
+    </div>
+    <div id="ideas" hidden></div>
+  </section>
+</main>
+
+<footer>
+  <p id="status" class="message" role="status"></p>
+  <div class="dock" data-in="idle recording">
+    <button id="record" aria-label="Record"><svg><use id="record-icon" href="#i-mic"/></svg></button>
+    <button id="choose" class="link" data-in="idle">Choose an audio file</button>
+  </div>
+  <button id="convert" class="primary" data-in="ready">Convert to text</button>
+  <button id="send" class="primary" data-in="done">Send on WhatsApp</button>
+  <input id="file" type="file" accept="audio/*,.opus,.ogg,.m4a" hidden>
+</footer>
+
+<template id="idea-template">
+  <article class="idea">
+    <label>Title <input class="title"></label>
+    <label>Note <textarea class="body" dir="auto"></textarea></label>
+    <div class="actions">
+      <button class="save primary">Save to GitHub</button>
+      <button class="download">Download .md</button>
+    </div>
+    <p class="message" role="status"></p>
+  </article>
+</template>
+
+<dialog id="settings" aria-labelledby="settings-title">
+  <div class="sheet-head">
+    <h2 id="settings-title">Settings</h2>
+    <button id="close-settings" class="primary">Done</button>
+  </div>
+
+  <fieldset>
+    <legend>Gemini</legend>
+    <p>Gemini does the listening and writing. <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Get a key</a>, then paste it here.</p>
+    <label>Gemini API key <input id="key" type="password" autocomplete="off" spellcheck="false"></label>
+    <label>Model
+      <select id="model">
+        <option value="gemini-3.1-flash-lite">Flash-Lite 3.1, cheapest</option>
+        <option value="gemini-3.8-flash">Flash 3.8, stronger but costs more</option>
+      </select></label>
+  </fieldset>
+
+  <fieldset>
+    <legend>Messages</legend>
+    <label>Write messages in
+      <select id="language">
+        <option value="same">The language I spoke</option>
+        <option value="english">English</option>
+        <option value="roman-urdu">Roman Urdu</option>
+      </select></label>
+  </fieldset>
+
+  <fieldset>
+    <legend>Idea notes</legend>
+    <p>To save notes to GitHub, <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">create a token</a> for your ideas repository only, with Contents set to Read and write.</p>
+    <label>Ideas repository <input id="repo" placeholder="username/ideas" autocapitalize="off" autocomplete="off" spellcheck="false"></label>
+    <label>GitHub token <input id="token" type="password" autocomplete="off" spellcheck="false"></label>
+    <label>Write idea notes in
+      <select id="idea-language">
+        <option value="english">English</option>
+        <option value="same">The language I spoke</option>
+        <option value="roman-urdu">Roman Urdu</option>
+      </select></label>
+  </fieldset>
+
+  <p class="hint">Your key and token stay on this phone. Audio and text go to Google when you convert, and on the free tier Google may use them to improve its products.</p>
+</dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>
